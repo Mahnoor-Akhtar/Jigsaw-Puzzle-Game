@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jigsaw Puzzle Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 1200px;
+            overflow: hidden;
+            padding: 15px;
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+
+        /* Header styles */
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        h1 {
+            color: #333;
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Game area layout */
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .game-area {
+                grid-template-columns: 1fr 1fr;
+                gap: 30px;
+            }
+        }
+
+        /* Puzzle container */
+        .puzzle-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .puzzle-board {
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1;
+            margin: 0 auto;
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 1px;
+            padding: 1px;
+            position: relative;
+        }
+
+        .puzzle-slot {
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .puzzle-slot.highlight {
+            background-color: rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+        }
+
+        .puzzle-pieces {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3px;
+            background-color: #f0f0f0;
+            padding: 8px;
+            border-radius: 10px;
+            min-height: 120px;
+        }
+
+        .puzzle-piece {
+            aspect-ratio: 1;
+            cursor: grab;
+            background-size: 300% 300%;
+            border-radius: 6px;
+            border: 2px solid transparent;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+            touch-action: none; /* Important for mobile touch */
+        }
+
+        .puzzle-piece:hover {
+            transform: scale(1.03);
+            border-color: #667eea;
+        }
+
+        .puzzle-piece.dragging {
+            opacity: 0.7;
+            cursor: grabbing;
+            transform: scale(1.08);
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .puzzle-piece.placed {
+            cursor: default;
+            border-color: #4CAF50;
+        }
+
+        /* Controls section */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .stats {
+            background-color: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .timer, .moves {
+            font-size: clamp(1.1rem, 3vw, 1.3rem);
+            color: #333;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .value {
+            font-weight: bold;
+            color: #667eea;
+            font-size: clamp(1.2rem, 3vw, 1.5rem);
+        }
+
+        /* Buttons */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        @media (min-width: 480px) {
+            .buttons {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: clamp(0.9rem, 2vw, 1rem);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 50px;
+        }
+
+        button i {
+            font-size: clamp(1rem, 2vw, 1.1rem);
+        }
+
+        .hint-btn {
+            background-color: #ff9800;
+            color: white;
+        }
+
+        .hint-btn:hover, .hint-btn:active {
+            background-color: #f57c00;
+            transform: translateY(-2px);
+        }
+
+        .shuffle-btn {
+            background-color: #9c27b0;
+            color: white;
+        }
+
+        .shuffle-btn:hover, .shuffle-btn:active {
+            background-color: #7b1fa2;
+            transform: translateY(-2px);
+        }
+
+        .reset-btn {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .reset-btn:hover, .reset-btn:active {
+            background-color: #d32f2f;
+            transform: translateY(-2px);
+        }
+
+        .change-img-btn {
+            background-color: #4CAF50;
+            color: white;
+            grid-column: span 2;
+        }
+
+        .change-img-btn:hover, .change-img-btn:active {
+            background-color: #388E3C;
+            transform: translateY(-2px);
+        }
+
+        /* Message */
+        .message {
+            text-align: center;
+            padding: 15px;
+            background-color: #e8f5e9;
+            border-radius: 10px;
+            color: #2e7d32;
+            font-size: clamp(1rem, 2vw, 1.1rem);
+            display: none;
+            margin-top: 10px;
+        }
+
+        .message.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* Image selector */
+        .image-selector {
+            background-color: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .image-selector h3 {
+            margin-bottom: 12px;
+            color: #333;
+            font-size: clamp(1.1rem, 2vw, 1.3rem);
+        }
+
+        .image-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .image-option {
+            aspect-ratio: 1;
+            border-radius: 6px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .image-option:hover, .image-option:active {
+            transform: scale(1.05);
+            border-color: #667eea;
+        }
+
+        .image-option.active {
+            border-color: #4CAF50;
+        }
+
+        .image-option img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes confetti {
+            0% { transform: translateY(-100px) rotate(0deg); }
+            100% { transform: translateY(500px) rotate(360deg); }
+        }
+
+        .confetti {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            background-color: #f44336;
+            top: -20px;
+            animation: confetti 3s linear forwards;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        /* Mobile-specific optimizations */
+        @media (max-width: 767px) {
+            body {
+                padding: 5px;
+                align-items: flex-start;
+                min-height: 100vh;
+                height: auto;
+            }
+
+            .container {
+                padding: 12px;
+                max-height: none;
+                overflow-y: visible;
+                margin: 5px 0;
+            }
+
+            .puzzle-board {
+                max-width: 350px;
+            }
+
+            .puzzle-pieces {
+                min-height: 100px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+                border-radius: 10px;
+            }
+
+            .puzzle-board {
+                max-width: 300px;
+            }
+
+            .buttons {
+                grid-template-columns: 1fr;
+            }
+
+            .change-img-btn {
+                grid-column: span 1;
+            }
+
+            button {
+                padding: 10px;
+                min-height: 45px;
+            }
+
+            .stats {
+                padding: 12px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .puzzle-board {
+                max-width: 280px;
+            }
+
+            .game-area {
+                gap: 15px;
+            }
+        }
+
+        /* Touch device optimizations */
+        @media (hover: none) and (pointer: coarse) {
+            .puzzle-piece:hover {
+                transform: none;
+            }
+
+            button:hover {
+                transform: none;
+            }
+
+            button:active {
+                transform: translateY(-2px);
+            }
+
+            .image-option:hover {
+                transform: none;
+            }
+
+            .image-option:active {
+                transform: scale(1.05);
+            }
+        }
+
+        /* Prevent text selection during drag */
+        .no-select {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="no-select">
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-puzzle-piece"></i> Jigsaw Puzzle</h1>
+            <p class="subtitle">Drag pieces to the board. Use hint if needed!</p>
+        </div>
+
+        <div class="game-area">
+            <div class="puzzle-container">
+                <div class="puzzle-board" id="puzzleBoard">
+                    <!-- Puzzle slots will be generated here -->
+                </div>
+                <div class="puzzle-pieces" id="puzzlePieces">
+                    <!-- Puzzle pieces will be generated here -->
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="stats">
+                    <div class="timer">
+                        <span><i class="fas fa-clock"></i> Time:</span>
+                        <span class="value" id="timer">00:00</span>
+                    </div>
+                    <div class="moves">
+                        <span><i class="fas fa-exchange-alt"></i> Moves:</span>
+                        <span class="value" id="moveCount">0</span>
+                    </div>
+                </div>
+
+                <div class="buttons">
+                    <button class="hint-btn" id="hintBtn">
+                        <i class="fas fa-lightbulb"></i> <span class="btn-text">Hint</span>
+                    </button>
+                    <button class="shuffle-btn" id="shuffleBtn">
+                        <i class="fas fa-random"></i> <span class="btn-text">Shuffle</span>
+                    </button>
+                    <button class="reset-btn" id="resetBtn">
+                        <i class="fas fa-redo"></i> <span class="btn-text">Reset</span>
+                    </button>
+                    <button class="change-img-btn" id="changeImageBtn">
+                        <i class="fas fa-image"></i> <span class="btn-text">Change Image</span>
+                    </button>
+                </div>
+
+                <div class="message" id="message">
+                    <i class="fas fa-trophy"></i> Congratulations! Puzzle Complete!
+                </div>
+
+                <div class="image-selector" id="imageSelector">
+                    <h3>Choose Puzzle Image</h3>
+                    <div class="image-options">
+                        <div class="image-option active" data-img="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80">
+                            <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80" alt="Beach">
+                        </div>
+                        <div class="image-option" data-img="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80">
+                            <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80" alt="Forest">
+                        </div>
+                        <div class="image-option" data-img="https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80">
+                            <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80" alt="Mountains">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Game elements
+            const puzzleBoard = document.getElementById('puzzleBoard');
+            const puzzlePieces = document.getElementById('puzzlePieces');
+            const timerElement = document.getElementById('timer');
+            const moveCountElement = document.getElementById('moveCount');
+            const messageElement = document.getElementById('message');
+            const hintBtn = document.getElementById('hintBtn');
+            const shuffleBtn = document.getElementById('shuffleBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const changeImageBtn = document.getElementById('changeImageBtn');
+            const imageOptions = document.querySelectorAll('.image-option');
+            const imageSelector = document.getElementById('imageSelector');
+
+            // Game state
+            let gameState = {
+                pieces: [],
+                slots: [],
+                selectedImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80',
+                timer: 0,
+                timerInterval: null,
+                moves: 0,
+                isGameComplete: false,
+                pieceSize: 100,
+                isTouchDevice: 'ontouchstart' in window || navigator.maxTouchPoints > 0
+            };
+
+            // Initialize the game
+            function initGame() {
+                // Reset game state
+                clearInterval(gameState.timerInterval);
+                gameState.timer = 0;
+                gameState.moves = 0;
+                gameState.isGameComplete = false;
+                timerElement.textContent = '00:00';
+                moveCountElement.textContent = '0';
+                messageElement.classList.remove('show');
+                
+                // Clear the board and pieces
+                puzzleBoard.innerHTML = '';
+                puzzlePieces.innerHTML = '';
+                gameState.pieces = [];
+                gameState.slots = [];
+                
+                // Create puzzle slots
+                for (let i = 0; i < 9; i++) {
+                    const slot = document.createElement('div');
+                    slot.className = 'puzzle-slot';
+                    slot.dataset.index = i;
+                    puzzleBoard.appendChild(slot);
+                    gameState.slots.push({
+                        element: slot,
+                        pieceIndex: null
+                    });
+                }
+                
+                // Load and split the image
+                loadAndSplitImage();
+                
+                // Start the timer
+                startTimer();
+            }
+
+            // Load and split the image into pieces
+            function loadAndSplitImage() {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    createPuzzlePieces(img);
+                    shufflePieces();
+                };
+                img.onerror = () => {
+                    // Fallback image if the main one fails to load
+                    gameState.selectedImage = 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80';
+                    img.src = gameState.selectedImage;
+                };
+                img.src = gameState.selectedImage;
+            }
+
+            // Create puzzle pieces from the image
+            function createPuzzlePieces(img) {
+                // Calculate piece size based on board size
+                const boardSize = puzzleBoard.clientWidth;
+                gameState.pieceSize = boardSize / 3;
+                
+                for (let row = 0; row < 3; row++) {
+                    for (let col = 0; col < 3; col++) {
+                        const pieceIndex = row * 3 + col;
+                        
+                        // Create piece element
+                        const piece = document.createElement('div');
+                        piece.className = 'puzzle-piece';
+                        piece.dataset.index = pieceIndex;
+                        piece.draggable = true;
+                        
+                        // Set background image for the piece
+                        piece.style.backgroundImage = `url(${gameState.selectedImage})`;
+                        piece.style.backgroundPosition = `-${col * gameState.pieceSize}px -${row * gameState.pieceSize}px`;
+                        piece.style.backgroundSize = `${boardSize}px ${boardSize}px`;
+                        
+                        // Add drag event listeners
+                        if (gameState.isTouchDevice) {
+                            // Touch events for mobile
+                            piece.addEventListener('touchstart', handleTouchStart);
+                            piece.addEventListener('touchmove', handleTouchMove);
+                            piece.addEventListener('touchend', handleTouchEnd);
+                        } else {
+                            // Mouse events for desktop
+                            piece.addEventListener('dragstart', handleDragStart);
+                            piece.addEventListener('dragend', handleDragEnd);
+                        }
+                        
+                        // Add to pieces container
+                        puzzlePieces.appendChild(piece);
+                        
+                        gameState.pieces.push({
+                            element: piece,
+                            index: pieceIndex,
+                            row: row,
+                            col: col,
+                            isPlaced: false
+                        });
+                    }
+                }
+                
+                // Add event listeners to slots
+                gameState.slots.forEach(slot => {
+                    if (gameState.isTouchDevice) {
+                        slot.element.addEventListener('touchend', handleTouchDrop);
+                    } else {
+                        slot.element.addEventListener('dragover', handleDragOver);
+                        slot.element.addEventListener('dragenter', handleDragEnter);
+                        slot.element.addEventListener('dragleave', handleDragLeave);
+                        slot.element.addEventListener('drop', handleDrop);
+                    }
+                });
+            }
+
+            // Touch event handlers for mobile
+            let draggedPiece = null;
+            let touchStartX = 0;
+            let touchStartY = 0;
+
+            function handleTouchStart(e) {
+                if (gameState.isGameComplete) {
+                    e.preventDefault();
+                    return;
+                }
+                
+                const piece = e.target.closest('.puzzle-piece');
+                if (!piece) return;
+                
+                const pieceIndex = parseInt(piece.dataset.index);
+                const pieceData = gameState.pieces.find(p => p.index === pieceIndex);
+                
+                if (pieceData.isPlaced) {
+                    e.preventDefault();
+                    return;
+                }
+                
+                draggedPiece = piece;
+                const touch = e.touches[0];
+                touchStartX = touch.clientX;
+                touchStartY = touch.clientY;
+                
+                piece.classList.add('dragging');
+                
+                // Highlight correct slot
+                const correctSlot = gameState.slots[pieceIndex];
+                correctSlot.element.classList.add('highlight');
+                
+                e.preventDefault();
+            }
+
+            function handleTouchMove(e) {
+                if (!draggedPiece) return;
+                
+                const touch = e.touches[0];
+                const deltaX = touch.clientX - touchStartX;
+                const deltaY = touch.clientY - touchStartY;
+                
+                // Move the piece visually
+                draggedPiece.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+                
+                e.preventDefault();
+            }
+
+            function handleTouchEnd(e) {
+                if (!draggedPiece) return;
+                
+                const pieceIndex = parseInt(draggedPiece.dataset.index);
+                const pieceData = gameState.pieces.find(p => p.index === pieceIndex);
+                
+                // Find which slot we're over
+                const touch = e.changedTouches[0];
+                const elementAtTouch = document.elementFromPoint(touch.clientX, touch.clientY);
+                const slotElement = elementAtTouch.closest('.puzzle-slot');
+                
+                if (slotElement) {
+                    const slotIndex = parseInt(slotElement.dataset.index);
+                    dropPiece(pieceIndex, slotIndex);
+                }
+                
+                // Reset visual transform
+                draggedPiece.style.transform = '';
+                draggedPiece.classList.remove('dragging');
+                draggedPiece = null;
+                
+                // Remove highlights
+                gameState.slots.forEach(slot => {
+                    slot.element.classList.remove('highlight');
+                });
+                
+                e.preventDefault();
+            }
+
+            function handleTouchDrop(e) {
+                if (!draggedPiece) return;
+                
+                const slotIndex = parseInt(e.currentTarget.dataset.index);
+                const pieceIndex = parseInt(draggedPiece.dataset.index);
+                
+                dropPiece(pieceIndex, slotIndex);
+                
+                e.preventDefault();
+            }
+
+            // Drop piece logic (shared for touch and mouse)
+            function dropPiece(pieceIndex, slotIndex) {
+                const piece = gameState.pieces.find(p => p.index === pieceIndex);
+                const slot = gameState.slots[slotIndex];
+                
+                // If piece is already placed somewhere, remove it from that slot
+                if (piece.isPlaced) {
+                    const oldSlot = gameState.slots.find(s => s.pieceIndex === pieceIndex);
+                    if (oldSlot) {
+                        oldSlot.pieceIndex = null;
+                        oldSlot.element.innerHTML = '';
+                    }
+                }
+                
+                // If slot already has a piece, return it to pieces container
+                if (slot.pieceIndex !== null) {
+                    const oldPiece = gameState.pieces.find(p => p.index === slot.pieceIndex);
+                    if (oldPiece) {
+                        oldPiece.isPlaced = false;
+                        oldPiece.element.classList.remove('placed');
+                        puzzlePieces.appendChild(oldPiece.element);
+                    }
+                }
+                
+                // Place the piece in the slot
+                slot.pieceIndex = pieceIndex;
+                slot.element.appendChild(piece.element);
+                piece.isPlaced = true;
+                piece.element.classList.add('placed');
+                
+                // Update moves
+                gameState.moves++;
+                moveCountElement.textContent = gameState.moves;
+                
+                // Check for win
+                checkWin();
+            }
+
+            // Mouse drag event handlers for desktop
+            function handleDragStart(e) {
+                if (gameState.isGameComplete) {
+                    e.preventDefault();
+                    return;
+                }
+                
+                const pieceIndex = parseInt(e.target.dataset.index);
+                const piece = gameState.pieces.find(p => p.index === pieceIndex);
+                
+                if (piece.isPlaced) {
+                    e.preventDefault();
+                    return;
+                }
+                
+                e.dataTransfer.setData('text/plain', pieceIndex.toString());
+                e.target.classList.add('dragging');
+                
+                // Highlight correct slot for this piece
+                const correctSlot = gameState.slots[pieceIndex];
+                correctSlot.element.classList.add('highlight');
+            }
+
+            function handleDragEnd(e) {
+                e.target.classList.remove('dragging');
+                
+                // Remove highlights
+                gameState.slots.forEach(slot => {
+                    slot.element.classList.remove('highlight');
+                });
+            }
+
+            function handleDragOver(e) {
+                e.preventDefault();
+            }
+
+            function handleDragEnter(e) {
+                e.preventDefault();
+                e.target.classList.add('highlight');
+            }
+
+            function handleDragLeave(e) {
+                e.target.classList.remove('highlight');
+            }
+
+            function handleDrop(e) {
+                e.preventDefault();
+                e.target.classList.remove('highlight');
+                
+                const slotIndex = parseInt(e.target.dataset.index);
+                const pieceIndex = parseInt(e.dataTransfer.getData('text/plain'));
+                
+                if (isNaN(pieceIndex)) return;
+                
+                dropPiece(pieceIndex, slotIndex);
+            }
+
+            // Shuffle puzzle pieces
+            function shufflePieces() {
+                // Reset all pieces
+                gameState.pieces.forEach(piece => {
+                    piece.isPlaced = false;
+                    piece.element.classList.remove('placed');
+                    piece.element.style.transform = '';
+                    puzzlePieces.appendChild(piece.element);
+                });
+                
+                // Reset slots
+                gameState.slots.forEach(slot => {
+                    slot.pieceIndex = null;
+                    slot.element.classList.remove('highlight');
+                    slot.element.innerHTML = '';
+                });
+                
+                // Randomize order of pieces in container
+                for (let i = puzzlePieces.children.length; i >= 0; i--) {
+                    puzzlePieces.appendChild(puzzlePieces.children[Math.random() * i | 0]);
+                }
+                
+                // Reset moves
+                gameState.moves = 0;
+                moveCountElement.textContent = gameState.moves;
+            }
+
+            // Check if puzzle is complete
+            function checkWin() {
+                const isComplete = gameState.slots.every((slot, index) => {
+                    return slot.pieceIndex === index;
+                });
+                
+                if (isComplete && !gameState.isGameComplete) {
+                    gameState.isGameComplete = true;
+                    clearInterval(gameState.timerInterval);
+                    messageElement.classList.add('show');
+                    createConfetti();
+                    
+                    // Vibrate on mobile if supported
+                    if (navigator.vibrate) {
+                        navigator.vibrate([100, 50, 100]);
+                    }
+                }
+            }
+
+            // Create confetti animation for win
+            function createConfetti() {
+                const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4CAF50'];
+                
+                for (let i = 0; i < 80; i++) { // Reduced for mobile performance
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.width = Math.random() * 12 + 3 + 'px';
+                    confetti.style.height = confetti.style.width;
+                    confetti.style.animationDuration = Math.random() * 2 + 1.5 + 's';
+                    confetti.style.opacity = Math.random() + 0.3;
+                    
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, 4000);
+                }
+            }
+
+            // Start the game timer
+            function startTimer() {
+                gameState.timerInterval = setInterval(() => {
+                    gameState.timer++;
+                    const minutes = Math.floor(gameState.timer / 60).toString().padStart(2, '0');
+                    const seconds = (gameState.timer % 60).toString().padStart(2, '0');
+                    timerElement.textContent = `${minutes}:${seconds}`;
+                }, 1000);
+            }
+
+            // Hint functionality
+            hintBtn.addEventListener('click', () => {
+                if (gameState.isGameComplete) return;
+                
+                // Find first incorrectly placed piece
+                let hintPiece = null;
+                
+                for (let i = 0; i < gameState.slots.length; i++) {
+                    const slot = gameState.slots[i];
+                    if (slot.pieceIndex !== i && slot.pieceIndex !== null) {
+                        // Find the piece that should go here
+                        hintPiece = gameState.pieces.find(p => p.index === i && !p.isPlaced);
+                        if (hintPiece) break;
+                    }
+                }
+                
+                // If all pieces are placed but wrong, find first wrong piece
+                if (!hintPiece) {
+                    for (let i = 0; i < gameState.slots.length; i++) {
+                        const slot = gameState.slots[i];
+                        if (slot.pieceIndex !== i) {
+                            hintPiece = gameState.pieces.find(p => p.index === i);
+                            if (hintPiece) break;
+                        }
+                    }
+                }
+                
+                if (hintPiece) {
+                    // Highlight the piece and its correct slot
+                    hintPiece.element.style.boxShadow = '0 0 0 3px #ff9800';
+                    const correctSlot = gameState.slots[hintPiece.index];
+                    correctSlot.element.style.boxShadow = '0 0 0 3px #ff9800';
+                    
+                    // Remove highlight after 1.5 seconds
+                    setTimeout(() => {
+                        hintPiece.element.style.boxShadow = '';
+                        correctSlot.element.style.boxShadow = '';
+                    }, 1500);
+                }
+            });
+
+            // Button event listeners
+            shuffleBtn.addEventListener('click', shufflePieces);
+            
+            resetBtn.addEventListener('click', () => {
+                if (confirm("Reset game? Progress will be lost.")) {
+                    initGame();
+                }
+            });
+            
+            changeImageBtn.addEventListener('click', () => {
+                imageSelector.style.display = imageSelector.style.display === 'none' ? 'block' : 'none';
+            });
+
+            // Image selection
+            imageOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    // Update active class
+                    imageOptions.forEach(opt => opt.classList.remove('active'));
+                    option.classList.add('active');
+                    
+                    // Update selected image
+                    gameState.selectedImage = option.dataset.img;
+                    
+                    // Hide image selector
+                    imageSelector.style.display = 'none';
+                    
+                    // Reinitialize game with new image
+                    initGame();
+                });
+            });
+
+            // Handle window resize
+            let resizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    // Recalculate piece sizes if needed
+                    if (gameState.pieces.length > 0) {
+                        const boardSize = puzzleBoard.clientWidth;
+                        gameState.pieceSize = boardSize / 3;
+                        
+                        gameState.pieces.forEach(piece => {
+                            const row = Math.floor(piece.index / 3);
+                            const col = piece.index % 3;
+                            piece.element.style.backgroundPosition = 
+                                `-${col * gameState.pieceSize}px -${row * gameState.pieceSize}px`;
+                            piece.element.style.backgroundSize = `${boardSize}px ${boardSize}px`;
+                        });
+                    }
+                }, 250);
+            });
+
+            // Initialize the game on load
+            initGame();
+        });
+    </script>
+</body>
+</html>
